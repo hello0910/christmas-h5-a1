@@ -75,13 +75,15 @@
   /* 开场文字融进雪夜：细字重、宽字距、克制光晕，从微光里慢慢浮现，
      没有面板、没有药丸按钮——「点亮」只是雪地上一行字和一道细光线 */
   #introText {
-    margin: 0 0 8px;
-    font-size: clamp(16.5px, calc(var(--vmin, 4px) * 5.0), 21.5px);
+    margin: 0 0 2px;
+    font-family: "Great Vibes", "Snell Roundhand", cursive;
+    font-size: clamp(25px, calc(var(--vmin, 4px) * 7.0), 33px);
     font-weight: 400;
-    letter-spacing: 0.19em;
-    text-indent: 0.19em;
-    color: rgba(248, 251, 255, 0.98);
-    text-shadow: 0 0 16px rgba(160, 198, 255, 0.34), 0 0 40px rgba(120, 165, 255, 0.14), 0 0 26px rgba(0, 2, 14, 0.88), 0 2px 12px rgba(0, 0, 10, 0.92);
+    line-height: 1.25;
+    letter-spacing: 0.03em;
+    text-indent: 0.03em;
+    color: rgba(255, 244, 224, 0.96);
+    text-shadow: 0 0 18px rgba(255, 226, 182, 0.46), 0 0 44px rgba(240, 198, 128, 0.20), 0 0 26px rgba(0, 2, 14, 0.88), 0 2px 12px rgba(0, 0, 10, 0.92);
     animation: introIn 2.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
   }
   #lightBtn {
@@ -441,7 +443,7 @@
   <canvas id="gl"></canvas>
   <div id="vignette"></div>
   <div class="layer" id="intro">
-    <p id="introText"></p>
+    <p id="introText">Merry Christmas</p>
     <button id="lightBtn" type="button">点亮</button>
     <p id="introHint">打开声音 · 效果更好</p>
   </div>
@@ -8472,7 +8474,7 @@ function buildSingleSource(st, d, threeSrc) {
     "#intro{bottom:12.5%}#ending{bottom:9%;opacity:0}#fallback{position:absolute;inset:0;display:none;" +
     "align-items:center;justify-content:center;text-align:center;padding:32px;line-height:1.8}</style>\n</head>\n<body>\n" +
     '<div id="stage">\n  <canvas id="gl"></canvas>\n  <div id="vignette"></div>\n' +
-    '  <div class="layer" id="intro">\n    <p id="introText"></p>\n' +
+    '  <div class="layer" id="intro">\n    <p id="introText">Merry Christmas</p>\n' +
     '    <button id="lightBtn" type="button">点亮</button>\n' +
     '    <p id="introHint">打开声音 · 效果更好</p>\n  </div>\n' +
     '  <div class="layer" id="ending">\n    <p id="endingTitle">Merry Christmas</p>\n' +
@@ -9334,7 +9336,7 @@ const __on = function (target, type, fn) { target.addEventListener(type, fn, { s
 const APP_CONFIG = {
   to: "小明",
   from: "小红",
-  introText: "为{to}点亮这棵树",
+  introText: "Merry Christmas", /* 开场只留这行小字，收件人名字成型后由粒子汇聚出现 */
   blessingText: "愿这个冬天，所有的光都为你亮起",
   blessing: "送给 {to} · 来自 {from}",
   year: "2026",
@@ -9372,15 +9374,7 @@ APP_CONFIG.blessingText = sanitizeText(APP_CONFIG.blessingText, 42, "愿这个�
 
 const fill = (s) => s.replace("{to}", APP_CONFIG.to).replace("{from}", APP_CONFIG.from);
 (function () {
-  const introEl0 = document.getElementById("introText");
-  introEl0.textContent = fill(APP_CONFIG.introText);
-  const introLen = Array.from(introEl0.textContent).length;
-  if (introLen > 11) { // 长名字：收字距、降字号，开场一行不裁切
-    introEl0.style.letterSpacing = introLen > 15 ? "0.02em" : "0.08em";
-    introEl0.style.textIndent = introEl0.style.letterSpacing;
-    introEl0.style.fontSize = introLen > 19 ? "13.5px" : introLen > 15 ? "15px" : "17px";
-    introEl0.style.whiteSpace = "nowrap";
-  }
+  document.getElementById("introText").textContent = APP_CONFIG.introText;
   const signEl = document.getElementById("endingSign");
   signEl.textContent = fill(APP_CONFIG.blessing);
   const signLen = Array.from(signEl.textContent).length;
@@ -10109,11 +10103,11 @@ function makeGroundRings() {
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   const mat = shaderMat({
     uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uDim: { value: 0.29 }, uAwake: { value: 0 }, uClick: { value: -1 },
-      uHead: { value: new THREE.Vector3(0, 1, 0) }, uHeadOn: { value: 0 } },
+      uHead: { value: new THREE.Vector3(0, 1, 0) }, uHeadOn: { value: 0 }, uMusic: { value: 0 } },
     vertexShader: `
       attribute vec3 aColor; attribute float aSeed; attribute float aSize;
       uniform float uTime; uniform float uScale; uniform float uDim; uniform float uAwake; uniform float uClick;
-      uniform vec3 uHead; uniform float uHeadOn;
+      uniform vec3 uHead; uniform float uHeadOn; uniform float uMusic;
       varying vec3 vColor; varying float vAlpha;
       void main() {
         vec3 p = position;
@@ -10130,7 +10124,7 @@ function makeGroundRings() {
         p.xz *= mix(1.0, 0.20, lp * lp);
         p.y += lp * lp * (1.4 + fract(aSeed * 0.83) * 5.8);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = max(1.0, aSize * uScale / -mv.z);
+        gl_PointSize = max(1.0, aSize * (1.0 + uMusic * 0.20) * uScale / -mv.z);
         float tw = 0.60 + 0.40 * (0.5 + 0.5 * sin(uTime * (0.55 + fract(aSeed * 0.61) * 1.0) + aSeed * 3.7));
         // 一圈微光从树脚极缓慢向外扩散，约 19 秒一轮；成树后星尘退场、只剩这道涟漪
         float rr = length(position.xz);
@@ -10147,7 +10141,7 @@ function makeGroundRings() {
         float headD = length(position.xz - uHead.xz);
         float headGlow = exp(-headD * headD / 1.15) * uHeadOn;
         vColor = aColor * (1.0 + ripple * 0.55 + clickWave * 1.3 + lp * (1.0 - lp) * 2.4 + headGlow * 1.7);
-        vAlpha = tw * (uDim + ripple * 0.42 + clickWave * 0.85 + headGlow * 0.55) * (1.0 - smoothstep(0.72, 1.0, lp) * 0.88);
+        vAlpha = tw * (uDim * (1.0 + uMusic * 0.55) + ripple * 0.42 + clickWave * 0.85 + headGlow * 0.55) * (1.0 - smoothstep(0.72, 1.0, lp) * 0.88);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: FRAG_DOT,
@@ -10187,10 +10181,10 @@ function makeGroundGlitter() {
   geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   const mat = shaderMat({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uOn: { value: 0.20 }, uTextDim: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uOn: { value: 0.20 }, uTextDim: { value: 0 }, uMusic: { value: 0 } },
     vertexShader: `
       attribute vec3 aColor; attribute float aSeed; attribute float aSize;
-      uniform float uTime; uniform float uScale; uniform float uOn; uniform float uTextDim;
+      uniform float uTime; uniform float uScale; uniform float uOn; uniform float uTextDim; uniform float uMusic;
       varying vec3 vColor; varying float vAlpha;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -10200,7 +10194,7 @@ function makeGroundGlitter() {
         float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * (0.8 + fract(aSeed * 0.43) * 1.6) + aSeed * 5.1), 2.0);
         // 碎钻偶尔锐利地闪一下
         float flash = pow(max(0.0, sin(uTime * (0.30 + fract(aSeed * 0.67) * 0.5) + aSeed * 9.7)), 28.0);
-        vColor = aColor * (1.0 + flash * 1.6);
+        vColor = aColor * (1.0 + flash * 1.6 + uMusic * 0.55);
         vAlpha = uOn * min(1.0, tw + flash) * (1.0 - 0.58 * uTextDim * textMask);
         gl_Position = projectionMatrix * mv;
       }`,
@@ -10381,7 +10375,8 @@ function makeTreeParticles() {
       uWaveY: { value: 0 }, uDim: { value: 1 },
       uPulseY: { value: -1 }, uPulseAmp: { value: 0 },
       uFinaleY: { value: -1 }, uFinaleAmp: { value: 0 },
-      uTouch: { value: new THREE.Vector2(0, 0) }, uTouchR: { value: 0 }, uTouchAmp: { value: 0 } },
+      uTouch: { value: new THREE.Vector2(0, 0) }, uTouchR: { value: 0 }, uTouchAmp: { value: 0 },
+      uMusic: { value: 0 }, uSpin: { value: 0 } },
     vertexShader: `
       attribute vec3 aTarget; attribute vec3 aColor;
       attribute float aSeed; attribute float aSize; attribute float aDelay; attribute float aSoft;
@@ -10391,6 +10386,7 @@ function makeTreeParticles() {
       uniform float uPulseY; uniform float uPulseAmp;
       uniform float uFinaleY; uniform float uFinaleAmp;
       uniform vec2 uTouch; uniform float uTouchR; uniform float uTouchAmp;
+      uniform float uMusic; uniform float uSpin;
       varying vec3 vColor; varying float vAlpha; varying float vSoft;
       void main() {
         float tNorm = clamp((aTarget.y - 0.15) / ${TREE_H.toFixed(2)}, 0.0, 1.0);
@@ -10416,7 +10412,7 @@ function makeTreeParticles() {
         float spinT = max(uFormT - 0.18, 0.0);
         float torAng = atan(position.z, position.x)
           + omega * spinT * (0.35 + 0.65 * smoothstep(0.0, 1.0, spinT))
-          + tNorm * 2.6; // 柱身整体扭转，风沙是拧着上去的
+          + tNorm * 2.6 + uSpin; // 柱身整体扭转；uSpin 是音乐节拍积分出的附加转角，起伏不跳变
         vec3 torPos = vec3(cos(torAng) * torR,
           0.12 + tNorm * 7.45 + sin(uFormT * 2.2 + seedA * 40.0) * 0.07,
           sin(torAng) * torR);
@@ -10457,7 +10453,7 @@ function makeTreeParticles() {
         // 结尾光波：树顶星释放的一圈柔光自上而下扫过整棵树
         float fiD = (tNorm - uFinaleY) / 0.105;
         float finale = exp(-fiD * fiD) * uFinaleAmp;
-        vColor = aColor * uDim * mix(1.0, lit, p) * (1.0 + torEnv * 1.15 + waveFront * 0.62 + pulse * 0.9 + ripple * 0.8 + finale * 0.80);
+        vColor = aColor * uDim * mix(1.0, lit, p) * (1.0 + torEnv * 1.15 + waveFront * 0.62 + pulse * 0.9 + ripple * 0.8 + finale * 0.80 + uMusic * 0.10);
         float twinkle = 0.74 + 0.26 * sin(uTime * (0.8 + fract(aSeed * 0.71) * 1.4) + aSeed * 5.3);
         float flash = pow(max(0.0, sin(uTime * (0.35 + fract(aSeed * 0.67) * 0.5) + aSeed * 9.7)), 18.0);
         vColor *= 1.0 + flash * 1.90 * (1.0 - aSoft); // 锐利闪烁更亮，颗粒感活起来
@@ -10524,6 +10520,7 @@ function makeSpiralLine(radius, opacity, order, widen, dimAmt) {
       uSoft: { value: 0 }, uWiden: { value: widen }, uDimAmt: { value: dimAmt },
       uSpiralA: { value: new THREE.Color(STYLE.spiral[0], STYLE.spiral[1], STYLE.spiral[2]) },
       uSpiralB: { value: new THREE.Color(STYLE.spiral[0] * 0.82, STYLE.spiral[1] * 0.82, STYLE.spiral[2] * 0.9) },
+      uMusic: { value: 0 }, uMusicY: { value: 0 },
     },
     vertexShader: `
       varying vec2 vUv; varying float vZ; varying vec3 vNormal; varying vec3 vViewDir;
@@ -10541,11 +10538,13 @@ function makeSpiralLine(radius, opacity, order, widen, dimAmt) {
       varying vec2 vUv; varying float vZ; varying vec3 vNormal; varying vec3 vViewDir;
       uniform float uTime; uniform float uReveal; uniform float uOpacity;
       uniform float uSoft; uniform float uDimAmt; uniform vec3 uSpiralA; uniform vec3 uSpiralB;
+      uniform float uMusic; uniform float uMusicY;
       void main() {
         float shown = smoothstep(uReveal, uReveal - 0.055, vUv.x); // 线头化开，不硬切
         if (shown <= 0.001) discard;
         // 线上跑动的一道微光（低画质时对比收小，不闪成细线上的亮点）
-        float run = mix(0.86 + 0.26 * pow(0.5 + 0.5 * sin(vUv.x * 36.0 - uTime * 1.5), 3.0), 0.92, uSoft * 0.55);
+        float run = mix(0.86 + 0.26 * pow(0.5 + 0.5 * sin(vUv.x * 36.0 - uTime * 1.5), 3.0), 0.92, uSoft * 0.55)
+          * (1.0 + uMusic * 0.55 * pow(0.5 + 0.5 * sin((vUv.x - uMusicY) * 12.566), 2.0)); // 中频亮度波沿螺旋上行
         // 绕到树背后的那段自动变暗
         float facing = 0.22 + 0.78 * smoothstep(-2.6, 1.8, vZ);
         float ends = smoothstep(0.0, 0.045, vUv.x) * smoothstep(1.0, 0.935, vUv.x); // 末端化进星光里
@@ -10582,18 +10581,20 @@ const spiralBeadsMat = (function () {
   geo.setAttribute("aT", new THREE.BufferAttribute(seed, 1));
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   const mat = shaderMat({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uReveal: { value: 0 },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uReveal: { value: 0 }, uMusic: { value: 0 }, uMusicY: { value: 0 },
       uColor: { value: new THREE.Color(STYLE.spiral[0], STYLE.spiral[1], STYLE.spiral[2]) } },
     vertexShader: `
       attribute float aT; attribute float aSize;
       uniform float uTime; uniform float uScale; uniform float uReveal;
+      uniform float uMusic; uniform float uMusicY;
       varying float vA;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = max(1.0, aSize * uScale / -mv.z);
         float shown = smoothstep(uReveal, uReveal - 0.05, aT);
         float facing = 0.18 + 0.82 * smoothstep(-2.6, 1.8, position.z);
-        float tw = 0.82 + 0.30 * sin(uTime * 1.7 - aT * 36.0);
+        float tw = 0.82 + 0.30 * sin(uTime * 1.7 - aT * 36.0)
+          + uMusic * 0.60 * pow(0.5 + 0.5 * sin((aT - uMusicY) * 12.566), 2.0);
         vA = shown * facing * tw;
         gl_Position = projectionMatrix * mv;
       }`,
@@ -10627,11 +10628,11 @@ function makeTreeSprites(count, tex, sizeMin, sizeMax, frontOnly, flashy) {
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   const mat = shaderMat({
     uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uOn: { value: 0 }, uMap: { value: tex }, uFlashy: { value: flashy ? 1 : 0 },
-      uFinaleY: { value: -1 }, uFinaleAmp: { value: 0 } },
+      uFinaleY: { value: -1 }, uFinaleAmp: { value: 0 }, uMusic: { value: 0 } },
     vertexShader: `
       attribute float aSeed; attribute float aSize;
       uniform float uTime; uniform float uScale; uniform float uOn; uniform float uFlashy;
-      uniform float uFinaleY; uniform float uFinaleAmp;
+      uniform float uFinaleY; uniform float uFinaleAmp; uniform float uMusic;
       varying float vAlpha;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -10643,8 +10644,8 @@ function makeTreeSprites(count, tex, sizeMin, sizeMax, frontOnly, flashy) {
         float fiD = (tNorm - uFinaleY) / 0.11;
         float finale = exp(-fiD * fiD) * uFinaleAmp;
         pulse = min(1.35, pulse + finale * 0.85);
-        gl_PointSize = aSize * (0.65 + 0.55 * pulse) * uScale / -mv.z;
-        vAlpha = uOn * min(1.25, 0.16 + 0.84 * pulse);
+        gl_PointSize = aSize * (0.65 + 0.55 * pulse) * (1.0 + uMusic * 0.20) * uScale / -mv.z;
+        vAlpha = uOn * min(1.45, (0.16 + 0.84 * pulse) * (1.0 + uMusic * 0.55));
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
@@ -10713,13 +10714,15 @@ function makeBaubles() {
     uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uOn: { value: 0 }, uDim: { value: 1 }, uSoft: { value: 0 },
       uPulseY: { value: -1 }, uPulseAmp: { value: 0 },
       uFinaleY: { value: -1 }, uFinaleAmp: { value: 0 },
-      uTouch: { value: new THREE.Vector2(0, 0) }, uTouchR: { value: 0 }, uTouchAmp: { value: 0 } },
+      uTouch: { value: new THREE.Vector2(0, 0) }, uTouchR: { value: 0 }, uTouchAmp: { value: 0 },
+      uMusic: { value: 0 }, uMusicY: { value: 0 } },
     vertexShader: `
       attribute vec3 aColor; attribute float aSeed; attribute float aDelay; attribute float aSize; attribute float aShape;
       uniform float uTime; uniform float uScale; uniform float uOn; uniform float uDim; uniform float uSoft;
       uniform float uPulseY; uniform float uPulseAmp;
       uniform float uFinaleY; uniform float uFinaleAmp;
       uniform vec2 uTouch; uniform float uTouchR; uniform float uTouchAmp;
+      uniform float uMusic; uniform float uMusicY;
       varying vec3 vColor; varying float vAlpha; varying float vPulse; varying float vSoft; varying float vShape;
       void main() {
         float on = clamp((uOn - aDelay * 0.75) / 0.25, 0.0, 1.0);
@@ -10735,7 +10738,8 @@ function makeBaubles() {
         float finale = exp(-fiD * fiD) * uFinaleAmp;
         float wave = exp(-puD * puD) * uPulseAmp + exp(-riD * riD) * uTouchAmp + finale * 1.15;
         vPulse = mix(vPulse, 0.92, uSoft * 0.45); // 低画质呼吸对比收小，不孤立跳闪
-        vPulse *= uDim * (1.0 + wave * 1.5);
+        float muD = (tNorm - uMusicY) / 0.17;
+        vPulse *= uDim * (1.0 + wave * 1.5 + exp(-muD * muD) * uMusic * 0.60); // 中频波扫过哪一层，哪层挂饰亮一档
         vSoft = uSoft;
         gl_PointSize = aSize * mix(1.0, 0.88, uSoft) * uScale / -mv.z * on * (1.0 + wave * 0.35);
         vColor = aColor;
@@ -10859,7 +10863,7 @@ function makeSnow() {
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   const mat = themedShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uSnow: { value: 0 }, uMap: { value: flakeTex } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uSnow: { value: 0 }, uMap: { value: flakeTex }, uMusic: { value: 0 } },
     vertexShader: `
       attribute float aSeed; attribute float aSize;
       uniform float uTime; uniform float uScale;
@@ -10877,14 +10881,14 @@ function makeSnow() {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform sampler2D uMap; uniform float uSnow;
+      uniform sampler2D uMap; uniform float uSnow; uniform float uMusic;
       varying float vAlpha; varying float vRot;
       void main() {
         vec2 uv = gl_PointCoord - 0.5;
         float ca = cos(vRot), sa = sin(vRot);
         uv = mat2(ca, -sa, sa, ca) * uv + 0.5;
         vec4 tex = texture2D(uMap, uv);
-        gl_FragColor = vec4(vec3(0.93, 0.96, 1.0), tex.a * vAlpha * uSnow);
+        gl_FragColor = vec4(vec3(0.93, 0.96, 1.0), tex.a * vAlpha * uSnow * (1.0 + uMusic * 0.40));
       }`,
   });
   pointsObject(geo, mat, 11, "snow");
@@ -10907,10 +10911,10 @@ function makeSnowDust() {
   geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   const mat = shaderMat({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uSnow: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uSnow: { value: 0 }, uMusic: { value: 0 } },
     vertexShader: `
       attribute float aSeed; attribute float aSize;
-      uniform float uTime; uniform float uScale; uniform float uSnow;
+      uniform float uTime; uniform float uScale; uniform float uSnow; uniform float uMusic;
       varying vec3 vColor; varying float vAlpha;
       void main() {
         vec3 p = position;
@@ -10919,7 +10923,7 @@ function makeSnowDust() {
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_PointSize = max(1.0, aSize * uScale / -mv.z);
         vColor = vec3(${(STYLE.snowTint || [0.88, 0.92, 1.0]).map(function (v) { return v.toFixed(3); }).join(", ")});
-        vAlpha = uSnow * (0.12 + 0.30 * fract(aSeed * 0.53));
+        vAlpha = uSnow * (0.12 + 0.30 * fract(aSeed * 0.53)) * (1.0 + uMusic * 0.55);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: FRAG_DOT,
@@ -11420,11 +11424,11 @@ function makeTornadoLayer(n, trails, soft) {
   geo.setAttribute("aTrail", new THREE.BufferAttribute(trailI, 1));
   const mat = shaderMat({
     uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uFormT: { value: 0 },
-      uSoft: { value: soft ? 1 : 0 }, uOn: { value: OPENING === "meteor" ? 1 : 0 } },
+      uSoft: { value: soft ? 1 : 0 }, uOn: { value: OPENING === "meteor" ? 1 : 0 }, uSpin: { value: 0 } },
     vertexShader: `
       attribute vec3 aColor; attribute float aSeed; attribute float aSize; attribute float aTrail;
       uniform float uTime; uniform float uScale; uniform float uFormT;
-      uniform float uSoft; uniform float uOn;
+      uniform float uSoft; uniform float uOn; uniform float uSpin;
       varying vec3 vColor; varying float vAlpha; varying float vSoft;
       void main() {
         float hf = pow(fract(aSeed * 0.731), 1.22);        // 高度分布下密上疏
@@ -11436,7 +11440,7 @@ function makeTornadoLayer(n, trails, soft) {
         float remain = 1.0 - smoothstep(hf - 0.04, hf + 0.24, landFront);
         float omega = (1.05 + layerK * 2.45) * (1.12 - 0.28 * hf);
         float tt = max(uFormT - 0.14 - aTrail * 0.050, 0.0); // 拖尾 = 稍早一刻的角度
-        float ang = aSeed * 6.28318 + omega * tt * (0.35 + 0.65 * smoothstep(0.0, 1.0, tt)) + hf * 2.6;
+        float ang = aSeed * 6.28318 + omega * tt * (0.35 + 0.65 * smoothstep(0.0, 1.0, tt)) + hf * 2.6 + uSpin;
         float colR = mix(4.05, 1.75, pow(hf, 0.82));
         colR *= 0.92 + 0.13 * sin(hf * 22.0 - uFormT * 3.4 + fract(aSeed * 0.371) * 2.0);
         float r = colR * layerK * mix(1.58, 1.0, rise) * (1.0 + aTrail * 0.018);
@@ -11876,6 +11880,17 @@ let pixelRatio = pixelRatioTarget;
 let lastW = 0, lastH = 0;
 const allMats = [skyStarMat, skySparkleMat, ringMat, glitterMat, treeMat, sparkleMat, treeFlakeMat, spiralBeadsMat,
   ornamentMat, snowMat, snowDustMat, bokehMat, yearMat, heartMat, nameMat, streamMat, dustMat, rainMat, tornadoSandMat, tornadoMistMat, nebulaMat, emberMat].filter(Boolean);
+/* 树身组：树粒子/挂饰/螺旋/星芒/树顶星收进一组，音乐低频驱动整组呼吸微缩放，
+   各层相对位置不散；缩放以地面为原点，树脚不动、树顶轻轻起伏。 */
+const treeGroup = new THREE.Group();
+scene.add(treeGroup);
+[treeMat, ornamentMat, sparkleMat, treeFlakeMat, spiralMat, spiralGlowMat, spiralBeadsMat, streamMat]
+  .forEach(function (m) {
+    const obj = scene.children.find(function (o) { return o.material === m; });
+    if (obj) treeGroup.add(obj);
+  });
+treeGroup.add(topStar);
+treeGroup.add(topStarHalo);
 let insetProbe = null;
 function measureBottomInset() {
   if (!insetProbe) {
@@ -11937,7 +11952,10 @@ resize(true);
    播到尾段与下一遍开头交叉淡化无缝循环，配定格画面；
    长按重播同步从头；双击暂停/继续；切后台暂停、回前台续播。
    音频内嵌页面资源不读 assets：本地 file:// 打开目录能选歌导出，
-   导出单款只内嵌所选那首（占位符在导出时替换），离线双击打开有音乐。 */
+   导出单款只内嵌所选那首（占位符在导出时替换），离线双击打开有音乐。
+   律动：双音轨经 WebAudio Analyser 实时分低/中/高频，驱动光池星尘环、
+   挂饰螺旋亮度波、树顶星与雪尘闪点、树身呼吸和龙卷转速；三首歌同一套，
+   暂停/切后台时律动随音乐一起停。分析器接不上时音乐照常直出、不律动。 */
 const MusicBox = (() => {
   const BGM_SRC = (window.__SONGS &&
       (window.__SONGS[params.get("music")] || window.__SONGS.s1)) || "__BGM_SRC__";
@@ -11947,6 +11965,97 @@ const MusicBox = (() => {
   let wasPlayingBeforeHidden = false, tickTimer = null;
   let crossfading = false, crossfadeFailed = false, swellUntil = 0;
   let lastTickAt = 0;
+  /* 律动分析：两条音轨各接一个 MediaElementSource 汇入同一 Analyser 再出声，
+     交叉淡化时两轨能量自然叠加；包络攻击快、释放慢并限幅，有节拍感不闪不晕 */
+  let audioCtx = null, analyser = null, freqData = null;
+  const pulse = { bass: 0, mid: 0, high: 0, level: 0, playing: false };
+  function ensureAnalyser(list) {
+    if (audioCtx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.35;
+      analyser.minDecibels = -88;
+      analyser.maxDecibels = -28;
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      analyser.connect(audioCtx.destination);
+      list.forEach(function (a) { audioCtx.createMediaElementSource(a).connect(analyser); });
+    } catch (e) {
+      /* 接不上就放弃律动：已接上的音轨仍经分析器出声，没接上的直出，音乐不断 */
+      if (!analyser) { audioCtx = null; freqData = null; }
+    }
+    window.__musicAnalyser = analyser; // 验收采样用
+  }
+  function resumeCtx() {
+    if (audioCtx && audioCtx.state === "suspended") {
+      const pr = audioCtx.resume();
+      if (pr && pr.catch) pr.catch(function () {});
+    }
+  }
+  function bandLevel(loHz, hiHz) {
+    const binHz = audioCtx.sampleRate / analyser.fftSize;
+    const lo = Math.max(1, Math.floor(loHz / binHz));
+    const hi = Math.min(freqData.length - 1, Math.ceil(hiHz / binHz));
+    let sum = 0;
+    for (let i = lo; i <= hi; i++) sum += freqData[i];
+    return sum / ((hi - lo + 1) * 255);
+  }
+  function envelope(cur, target, dt, attack, release) {
+    const tau = target > cur ? attack : release;
+    return cur + (target - cur) * (1 - Math.exp(-dt / tau));
+  }
+  /* 自适应增益 + 频谱通量：三首歌频段能量差很多（流行段低频顶格、钢琴版
+     高频很弱），每频段跟踪慢衰减峰值归一化电平，再叠加频谱正向变化量
+     （起音瞬态）——律动跟节拍起伏走，不被持续大音量钉在顶格 */
+  const bandPeak = { bass: 0.60, mid: 0.45, high: 0.10 };
+  const fluxPeak = { bass: 0.12, mid: 0.08, high: 0.02 };
+  let prevFreq = null;
+  function bandFlux(loHz, hiHz) {
+    if (!prevFreq) return 0;
+    const binHz = audioCtx.sampleRate / analyser.fftSize;
+    const lo = Math.max(1, Math.floor(loHz / binHz));
+    const hi = Math.min(freqData.length - 1, Math.ceil(hiHz / binHz));
+    let sum = 0;
+    for (let i = lo; i <= hi; i++) {
+      const d = freqData[i] - prevFreq[i];
+      if (d > 0) sum += d;
+    }
+    return sum / ((hi - lo + 1) * 255);
+  }
+  function bandPulse(key, raw, flux, dt) {
+    if (raw > bandPeak[key]) bandPeak[key] = raw;
+    else bandPeak[key] += (raw - bandPeak[key]) * (1 - Math.exp(-dt / 9));
+    if (flux > fluxPeak[key]) fluxPeak[key] = flux;
+    else fluxPeak[key] += (flux - fluxPeak[key]) * (1 - Math.exp(-dt / 9));
+    const peak = Math.max(bandPeak[key], 0.14);
+    const level = Math.min(1, Math.max(0, (raw - peak * 0.50) / (peak * 0.50)));
+    const onset = Math.min(1, flux / Math.max(fluxPeak[key] * 0.85, 0.012));
+    return Math.min(1, Math.pow(level, 1.4) * 0.45 + onset * 0.70);
+  }
+  /* 每帧采样一次：播放中读频谱，暂停/未播时目标归零、律动平滑停下 */
+  function samplePulse(dt) {
+    let bT = 0, mT = 0, hT = 0, lT = 0;
+    const step0 = Math.min(0.1, Math.max(0.001, dt || 0.016));
+    if (playing && analyser && audioCtx && audioCtx.state === "running") {
+      analyser.getByteFrequencyData(freqData);
+      bT = bandPulse("bass", bandLevel(32, 180), bandFlux(32, 180), step0);
+      mT = bandPulse("mid", bandLevel(280, 2600), bandFlux(280, 2600), step0);
+      hT = bandPulse("high", bandLevel(2600, 9000), bandFlux(2600, 9000), step0);
+      lT = Math.min(1, Math.max(0, (bandLevel(60, 8000) - 0.04) / 0.68));
+      if (!prevFreq) prevFreq = new Uint8Array(freqData.length);
+      prevFreq.set(freqData);
+    }
+    const step = Math.min(0.1, Math.max(0.001, dt || 0.016));
+    pulse.bass = envelope(pulse.bass, bT, step, 0.050, 0.30);
+    pulse.mid = envelope(pulse.mid, mT, step, 0.070, 0.38);
+    pulse.high = envelope(pulse.high, hT, step, 0.035, 0.20);
+    pulse.level = envelope(pulse.level, lT, step, 0.060, 0.32);
+    pulse.playing = playing;
+    return pulse;
+  }
 
   function ensureDecks() {
     if (decks) return decks;
@@ -11957,6 +12066,7 @@ const MusicBox = (() => {
       return a;
     });
     window.__bgm = decks; // 验收/调试用：查看播放状态
+    ensureAnalyser(decks);
     return decks;
   }
   function targetVolume() {
@@ -12012,6 +12122,7 @@ const MusicBox = (() => {
     /* 从头播放：点亮 / 长按重播共用，与叙事同步 */
     start() {
       ensureDecks();
+      resumeCtx(); // 点击手势里唤醒音频上下文，律动与出声同一拍开始
       userPaused = false;
       crossfading = false;
       crossfadeFailed = false;
@@ -12038,6 +12149,7 @@ const MusicBox = (() => {
     },
     resume() {
       if (!decks) { this.start(); return; }
+      resumeCtx();
       userPaused = false;
       playing = true;
       playDeck(decks[cur]);
@@ -12052,6 +12164,11 @@ const MusicBox = (() => {
       if (decks) decks.forEach((d) => { try { d.pause(); } catch (e) { /* 已停 */ } });
       decks = null;
       window.__bgm = null;
+      pulse.bass = pulse.mid = pulse.high = pulse.level = 0;
+      pulse.playing = false;
+      if (audioCtx) { try { audioCtx.close(); } catch (e) { /* 已关 */ } }
+      audioCtx = null; analyser = null; freqData = null;
+      window.__musicAnalyser = null;
     },
     pauseForVisibility() {
       wasPlayingBeforeHidden = playing;
@@ -12062,12 +12179,16 @@ const MusicBox = (() => {
     },
     resumeFromVisibility() {
       if (!wasPlayingBeforeHidden || userPaused || !decks) return;
+      resumeCtx();
       wasPlayingBeforeHidden = false;
       playing = true;
       playDeck(decks[cur]);
       if (crossfading) playDeck(decks[1 - cur]);
       startTick();
     },
+    sample: samplePulse,
+    get pulse() { return pulse; },
+    get analyser() { return analyser; },
     cue() { /* 叙事音符已由整段歌曲替代，不再叠合成音 */ },
     // 结尾高潮：音量缓抬一档再回落，和三发烟花/极光涌浪同一口呼吸
     swell() { swellUntil = performance.now() + 2600; },
@@ -12083,6 +12204,7 @@ let hintState = 0; // 0 待出现 1 显示中 2 已结束（只出现一次）
 let hintShownAt = 0;
 let nextSweepAt = 0; // 静默第二幕：彩灯层扫的下一次时刻
 let pulseStrength = 0.95;
+let musicSpin = 0; // 龙卷转速随节拍起伏的积分附加角，重播时归零
 let clickRippleStart = -100000;
 
 let phase = "intro";
@@ -12642,6 +12764,10 @@ function applyTimeline(t) {
 }
 
 function startForming() {
+  musicSpin = 0;
+  treeMat.uniforms.uSpin.value = 0;
+  tornadoSandMat.uniforms.uSpin.value = 0;
+  tornadoMistMat.uniforms.uSpin.value = 0;
   camBlendFrom = camera.position.clone();
   burstFrom.copy(comet.position);          // 点击瞬间流星/光核在哪，爆发就从哪开始
   nebulaSpinBase = elapsed * 0.05;         // 星云自转相位接续，不跳
@@ -12866,6 +12992,68 @@ __on(document, "visibilitychange", function () {
   }
 });
 
+/* 音乐律动落到画面：低频推光池/星尘环脉动与树身呼吸微缩放，中频亮度波
+   扫挂饰与螺旋，高频点树顶星与雪尘闪点，龙卷转速随低频轻微起伏。
+   幅度全部限幅克制；低动效时关缩放与转速、亮度减半。暂停时采样归零，
+   律动平滑停下，不留残影跳变。 */
+function applyMusicPulse(dt) {
+  const p = MusicBox.sample(dt);
+  const soft = reducedMotion ? 0.45 : 1;
+  const bass = Math.min(1, Math.max(0, (p.bass - 0.05) / 0.90));
+  const mid = Math.min(1, Math.max(0, (p.mid - 0.05) / 0.90));
+  const high = Math.min(1, Math.max(0, (p.high - 0.05) / 0.90));
+  const waveY = (elapsed * 0.13) % 1.24 - 0.12; // 亮度波约 9.5 秒自下而上扫一遍
+  // 低频：光池呼吸（uBreath 每帧由慢呼吸重设，这里叠加节拍）+ 星尘环 + 暖光晕
+  groundMat.uniforms.uBreath.value *= 1 + bass * 0.20 * soft;
+  ringMat.uniforms.uMusic.value = bass * soft;
+  haloWarm.material.opacity *= 1 + bass * 0.40 * soft;
+  haloCool.material.opacity *= 1 + mid * 0.22 * soft;
+  // 中频：挂饰/螺旋/珠串亮度波，树身整体微亮
+  ornamentMat.uniforms.uMusic.value = mid * soft;
+  ornamentMat.uniforms.uMusicY.value = waveY;
+  spiralMat.uniforms.uMusic.value = mid * soft;
+  spiralMat.uniforms.uMusicY.value = waveY;
+  spiralGlowMat.uniforms.uMusic.value = mid * soft;
+  spiralGlowMat.uniforms.uMusicY.value = waveY;
+  spiralBeadsMat.uniforms.uMusic.value = mid * soft;
+  spiralBeadsMat.uniforms.uMusicY.value = waveY;
+  treeMat.uniforms.uMusic.value = mid * soft;
+  // 高频：树顶星闪烁（缩放/光晕每帧由时间线或定格重设，叠加不累积）+ 星芒雪尘
+  const starK = 1 + high * 0.10 * soft;
+  topStar.scale.x *= starK;
+  topStar.scale.y *= starK;
+  topStarHalo.material.opacity = Math.min(0.42, topStarHalo.material.opacity * (1 + high * 0.70 * soft));
+  topStarHalo.scale.x *= 1 + high * 0.06 * soft;
+  topStarHalo.scale.y *= 1 + high * 0.06 * soft;
+  sparkleMat.uniforms.uMusic.value = high * soft;
+  treeFlakeMat.uniforms.uMusic.value = high * soft;
+  glitterMat.uniforms.uMusic.value = high * soft;
+  snowMat.uniforms.uMusic.value = high * soft;
+  snowDustMat.uniforms.uMusic.value = high * soft;
+  // 树身呼吸微缩放：低频强时整树轻轻胀一口气，幅度千分之几，不晕
+  const treeScale = reducedMotion ? 1
+    : Math.min(1.0075, Math.max(0.9965, 1 + (bass - 0.45) * 0.014));
+  treeGroup.scale.setScalar(treeScale);
+  // 龙卷转速：附加转角按低频积分，节拍强时转得略快、弱时略慢，不跳变
+  if (!reducedMotion && phase === "forming" && phaseT < 5.6 && p.playing) {
+    musicSpin += (bass - 0.45) * 0.42 * dt;
+  }
+  treeMat.uniforms.uSpin.value = musicSpin;
+  tornadoSandMat.uniforms.uSpin.value = musicSpin;
+  tornadoMistMat.uniforms.uSpin.value = musicSpin;
+  window.__musicPulse = { // 验收采样：频段能量与画面参数同帧对照
+    bass: p.bass, mid: p.mid, high: p.high, level: p.level, playing: p.playing,
+    bassPulse: bass, midPulse: mid, highPulse: high,
+    treeScale: treeGroup.scale.x, spin: musicSpin,
+    poolBreath: groundMat.uniforms.uBreath.value,
+    ringMusic: ringMat.uniforms.uMusic.value,
+    ornMusic: ornamentMat.uniforms.uMusic.value,
+    spiralMusic: spiralMat.uniforms.uMusic.value,
+    starScale: topStar.scale.x, starHalo: topStarHalo.material.opacity,
+    snowMusic: snowDustMat.uniforms.uMusic.value,
+  };
+}
+
 let bootHidden = false;
 function animate() {
   if (__disposed) return;
@@ -13007,6 +13195,7 @@ function animate() {
   dustMat.uniforms.uGather.value = gatherAmt;
   dustMat.uniforms.uTouch.value.copy(touchWorld);
 
+  applyMusicPulse(dt);
   updateFireworks(dt);
   updateMeteor(performance.now());
   renderer.render(scene, camera);
